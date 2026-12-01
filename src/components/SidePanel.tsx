@@ -66,6 +66,8 @@ export interface SidePanelProps {
   onOpenRules: () => void;
   onBackToLobby: () => void;
   onReopenResult: () => void;
+  canRequestHint?: boolean;
+  onRequestHint?: () => void;
   onlineProps?: SidePanelOnlineProps;
 }
 
@@ -165,6 +167,8 @@ export function SidePanel({
   onOpenRules,
   onBackToLobby,
   onReopenResult,
+  canRequestHint = false,
+  onRequestHint,
   onlineProps,
 }: SidePanelProps) {
   const { t } = useI18n();
@@ -192,6 +196,15 @@ export function SidePanel({
   const timerUrgency = getTimerUrgency(timerRemaining);
 
   const spectatorRole: SpectatorRole = onlineProps?.spectatorRole ?? 'spectator';
+
+  const activeStepperStep: 'select' | 'move' | 'wall' | null =
+    state.phase === 'select_piece'
+      ? 'select'
+      : state.phase === 'move_piece'
+        ? 'move'
+        : state.phase === 'place_wall'
+          ? 'wall'
+          : null;
 
   return (
     <aside className="side-panel">
@@ -282,6 +295,49 @@ export function SidePanel({
             role="note"
           >
             {t.online.spectatorBanners[spectatorRole]}
+          </div>
+        )}
+
+        {activeStepperStep && (
+          <div
+            className="turn-stepper"
+            data-testid="turn-stepper"
+            data-active-step={activeStepperStep}
+            aria-label={t.hud.stepperAria}
+          >
+            <span
+              className="turn-stepper-item"
+              data-step="select"
+              data-state={activeStepperStep === 'select' ? 'active' : 'done'}
+            >
+              {t.hud.stepper.select}
+            </span>
+            <span className="turn-stepper-sep" aria-hidden="true">
+              ›
+            </span>
+            <span
+              className="turn-stepper-item"
+              data-step="move"
+              data-state={
+                activeStepperStep === 'move'
+                  ? 'active'
+                  : activeStepperStep === 'wall'
+                    ? 'done'
+                    : 'upcoming'
+              }
+            >
+              {t.hud.stepper.move}
+            </span>
+            <span className="turn-stepper-sep" aria-hidden="true">
+              ›
+            </span>
+            <span
+              className="turn-stepper-item"
+              data-step="wall"
+              data-state={activeStepperStep === 'wall' ? 'active' : 'upcoming'}
+            >
+              {t.hud.stepper.wall}
+            </span>
           </div>
         )}
 
@@ -522,6 +578,23 @@ export function SidePanel({
               >
                 {t.hud.cancelMoveButton}
               </button>
+              {!isOnline && onRequestHint && (
+                <button
+                  type="button"
+                  className="btn-action btn-action--hint"
+                  data-testid="hint-button"
+                  aria-label={t.hud.hintAria}
+                  disabled={
+                    !canRequestHint ||
+                    isAiTurn ||
+                    timerPaused ||
+                    state.phase === 'game_over'
+                  }
+                  onClick={onRequestHint}
+                >
+                  {t.hud.hintButton}
+                </button>
+              )}
             </>
           )}
 

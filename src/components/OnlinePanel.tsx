@@ -21,6 +21,7 @@ export interface OnlinePanelProps {
   onChangeJoinCode: (value: string) => void;
   onCreateRoom: () => void;
   onJoinRoom: () => void;
+  onSwitchToLocal?: () => void;
 }
 
 export function OnlinePanel({
@@ -38,6 +39,7 @@ export function OnlinePanel({
   onChangeJoinCode,
   onCreateRoom,
   onJoinRoom,
+  onSwitchToLocal,
 }: OnlinePanelProps) {
   const { t } = useI18n();
   const onlineReady = redisConfigured === 'true';
@@ -65,12 +67,17 @@ export function OnlinePanel({
         >
           <strong>{t.online.redisUnconfiguredTitle}</strong>
           <p className="online-card-subtitle">{t.online.redisUnconfiguredDesc}</p>
-          <ol>
-            {t.online.redisUnconfiguredSteps.map((step, index) => (
-              <li key={index}>{step}</li>
-            ))}
-          </ol>
           <p className="online-card-subtitle">{t.online.redisUnconfiguredLocalNote}</p>
+          {onSwitchToLocal && (
+            <button
+              type="button"
+              className="btn-online-go-local"
+              data-testid="online-go-local-button"
+              onClick={onSwitchToLocal}
+            >
+              {t.online.goToLocalButton}
+            </button>
+          )}
         </div>
       )}
 

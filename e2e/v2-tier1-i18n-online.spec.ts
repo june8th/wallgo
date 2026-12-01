@@ -14,6 +14,7 @@ import {
   configureLobby,
   hWall,
   moveSelectedTo,
+  openCustomSetup,
   openLobby,
   openLobbyWithPausedClock,
   openRulesModal,
@@ -92,6 +93,11 @@ test.describe('Wall Go v2 Tier 1 — i18n KO/EN (V2-FA-01)', { tag: ['@v2', '@ti
 
     try {
       await openLobby(ctx.page);
+      await assertZeroStrayHangul(ctx.page);
+      await assertNoUninterpolatedTemplates(ctx.page);
+      apiTracker.assertZeroApiRequests('en-US Home Hub');
+
+      await openCustomSetup(ctx.page);
 
       // Perform local lobby interaction so any deferred mount effects settle
       await ctx.page.getByTestId('variant-wallgo2').click();
@@ -132,6 +138,7 @@ test.describe('Wall Go v2 Tier 1 — i18n KO/EN (V2-FA-01)', { tag: ['@v2', '@ti
 
     try {
       await openLobby(ctx.page);
+      await openCustomSetup(ctx.page);
 
       await ctx.page.getByTestId('format-2p').click();
       await expect(ctx.page.getByTestId('format-2p')).toHaveAttribute('aria-pressed', 'true');
@@ -169,6 +176,7 @@ test.describe('Wall Go v2 Tier 1 — i18n KO/EN (V2-FA-01)', { tag: ['@v2', '@ti
 
     try {
       await openLobby(ctx.page);
+      await openCustomSetup(ctx.page);
       await expect(ctx.page.getByTestId('seat-name-0')).toHaveValue('Player 1');
       await expect(ctx.page.getByTestId('seat-name-1')).toHaveValue('Player 2');
       await expect(ctx.page.getByTestId('seat-name-2')).toHaveValue('Player 3');
@@ -515,6 +523,7 @@ test.describe(
           'aria-selected',
           'true',
         );
+        await openCustomSetup(host.page);
         await host.page.getByTestId('seat-name-0').fill(localName);
         await expect(host.page.getByTestId('seat-name-0')).toHaveValue(localName);
         apiTracker.assertZeroApiRequests('Local seat edit');
@@ -858,7 +867,8 @@ test.describe(
         await expect(notice).toBeVisible();
         await expect(notice).toHaveAttribute('role', 'status');
         const koNoticeText = ((await notice.textContent()) ?? '').trim();
-        expect(koNoticeText).toMatch(/upstash|redis/i);
+        expect(koNoticeText).toMatch(/준비 중|이용할 수 없|로컬/);
+        expect(koNoticeText).not.toMatch(/UPSTASH_REDIS_REST_URL|vercel/i);
         expect(koNoticeText).toMatch(/[가-힣]/);
 
         await expect(page.getByTestId('create-room-button')).toBeDisabled();
@@ -868,15 +878,21 @@ test.describe(
         }
         await expect(page.getByTestId('join-room-button')).toBeDisabled();
 
-        // Toggle to EN: setup notice updates cleanly to English with zero stray Hangul
+        // Toggle to EN: notice updates cleanly to user-friendly English with zero stray Hangul
         await toggleLanguage(page, 'en');
         const enNoticeText = ((await notice.textContent()) ?? '').trim();
-        expect(enNoticeText).toMatch(/upstash|redis/i);
+        expect(enNoticeText).toMatch(/unavailable|not ready|local/i);
+        expect(enNoticeText).not.toMatch(/UPSTASH_REDIS_REST_URL|vercel/i);
         await assertZeroStrayHangul(page);
         await assertNoUninterpolatedTemplates(page);
 
-        // Local play remains 100% functional
-        await openLocalTab(page);
+        // Consumer-friendly CTA returns to Local tab Home Hub and local play remains 100% functional
+        const goLocalBtn = page.getByTestId('online-go-local-button');
+        await expect(goLocalBtn).toBeVisible();
+        await goLocalBtn.click();
+        await expect(page.getByTestId('nav-local-tab')).toHaveAttribute('aria-selected', 'true');
+        await expect(page.getByTestId('home-custom-setup-btn')).toBeVisible();
+        await openCustomSetup(page);
         await startGame(page);
         await expect(page.getByTestId('game-screen')).toHaveAttribute('data-mode', 'local');
         await expect(page.getByTestId('game-screen')).toHaveAttribute('data-phase', 'placement');

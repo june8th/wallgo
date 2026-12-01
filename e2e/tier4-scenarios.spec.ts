@@ -17,6 +17,7 @@ import {
   hWall,
   inspectBoardFromResult,
   moveSelectedTo,
+  openCustomSetup,
   openLobby,
   openLobbyWithPausedClock,
   openRulesModal,
@@ -255,6 +256,7 @@ test.describe('Tier 4 — Real-World Tabletop End-User Scenarios', { tag: '@tier
 
     // Return to Lobby -> verify Wall Go II & custom names preserved -> launch fresh match and complete Script D2
     await returnToLobby(page);
+    await openCustomSetup(page);
     await expect(page.getByTestId('variant-wallgo2')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('seat-name-0')).toHaveValue('세븐하이');
     await expect(page.getByTestId('seat-name-1')).toHaveValue('저스틴');
@@ -345,6 +347,7 @@ test.describe('Tier 4 — Real-World Tabletop End-User Scenarios', { tag: '@tier
 
     // Return to Lobby preserves wallgo2, 2p and both player names
     await returnToLobby(page);
+    await openCustomSetup(page);
     await expect(page.getByTestId('variant-wallgo2')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('format-2p')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('seat-name-0')).toHaveValue('이세돌');
@@ -461,6 +464,7 @@ test.describe('Tier 4 — Real-World Tabletop End-User Scenarios', { tag: '@tier
     await openRulesModal(page);
     await closeRulesModal(page, 'escape');
     await returnToLobby(page);
+    await openCustomSetup(page);
     await expect(page.getByTestId('seat-name-0')).toHaveValue('솔로유저');
     await expect(page.getByTestId('seat-controller-1-ai-normal')).toHaveAttribute(
       'aria-pressed',

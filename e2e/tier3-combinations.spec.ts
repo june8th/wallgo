@@ -18,6 +18,7 @@ import {
   expectTurnTimerReset,
   hWall,
   moveSelectedTo,
+  openCustomSetup,
   openLobby,
   openLobbyWithPausedClock,
   openRulesModal,
@@ -145,6 +146,7 @@ test.describe('Tier 3 — Cross-Feature Pairwise Combinations', { tag: '@tier3' 
 
     // Lobby preserves variant-wallgo2 and shuffle-order-toggle=true
     await returnToLobby(page);
+    await openCustomSetup(page);
     await expect(page.getByTestId('variant-wallgo2')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('shuffle-order-toggle')).toHaveAttribute('aria-checked', 'true');
   });
@@ -861,6 +863,8 @@ test.describe('Tier 3 — Cross-Feature Pairwise Combinations', { tag: '@tier3' 
     await returnToLobby(page);
     await assertZeroOverflow(page, rotatedVp);
     await assertNoDuplicateVisibleTestIds(page);
+    await openCustomSetup(page);
+    await assertZeroOverflow(page, rotatedVp);
     await expect(page.getByTestId('variant-wallgo2')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('format-2p')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('timer-90')).toHaveAttribute('aria-pressed', 'true');

@@ -8,6 +8,7 @@ import {
   configureLobby,
   coordLabel,
   hWall,
+  openCustomSetup,
   openLobby,
   placePiece,
   placedWallLocator,
@@ -55,6 +56,8 @@ test.describe('Tier 1 — Lobby, Match Setup & 2P/3P Initialization', { tag: '@t
     await expect(lobby).toHaveRole('main');
     await expect(page.getByTestId('lobby-title')).toHaveText('벽바둑');
 
+    await openCustomSetup(page);
+
     await expect(page.getByTestId('variant-wallgo1')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('variant-wallgo2')).toHaveAttribute('aria-pressed', 'false');
 
@@ -97,6 +100,7 @@ test.describe('Tier 1 — Lobby, Match Setup & 2P/3P Initialization', { tag: '@t
     page,
   }) => {
     await openLobby(page);
+    await openCustomSetup(page);
 
     const wg1 = page.getByTestId('variant-wallgo1');
     const wg2 = page.getByTestId('variant-wallgo2');
@@ -110,6 +114,7 @@ test.describe('Tier 1 — Lobby, Match Setup & 2P/3P Initialization', { tag: '@t
     await expect(page.getByTestId('game-topbar')).toContainText('벽바둑 II');
 
     await returnToLobby(page);
+    await openCustomSetup(page);
 
     await wg1.click();
     await expect(wg1).toHaveAttribute('aria-pressed', 'true');
@@ -125,6 +130,7 @@ test.describe('Tier 1 — Lobby, Match Setup & 2P/3P Initialization', { tag: '@t
     page,
   }) => {
     await openLobby(page);
+    await openCustomSetup(page);
 
     await page.getByTestId('format-2p').click();
     await expect(page.getByTestId('format-2p')).toHaveAttribute('aria-pressed', 'true');
@@ -202,6 +208,7 @@ test.describe('Tier 1 — Lobby, Match Setup & 2P/3P Initialization', { tag: '@t
     });
 
     await returnToLobby(page);
+    await openCustomSetup(page);
 
     await expect(page.getByTestId('variant-wallgo2')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('timer-60')).toHaveAttribute('aria-pressed', 'true');
@@ -437,6 +444,7 @@ test.describe('Tier 1 — Lobby, Match Setup & 2P/3P Initialization', { tag: '@t
       }
 
       await returnToLobby(page);
+      await openCustomSetup(page);
       await expect(page.getByTestId('shuffle-order-toggle')).toHaveAttribute(
         'aria-checked',
         'true',

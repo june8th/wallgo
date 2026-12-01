@@ -18,6 +18,7 @@ import {
   inspectBoardFromResult,
   isWallAdjacentToCell,
   moveSelectedTo,
+  openCustomSetup,
   openLobby,
   openLobbyWithPausedClock,
   openRulesModal,
@@ -351,6 +352,7 @@ test.describe('Tier 2 — UX, Undo/Redo, Timer, AI & Layout Edge Cases', { tag: 
     await closeRulesModal(page, 'backdrop');
 
     // Lobby controls immediately interactive
+    await openCustomSetup(page);
     await page.getByTestId('variant-wallgo2').click();
     await expect(page.getByTestId('variant-wallgo2')).toHaveAttribute('aria-pressed', 'true');
     await startGame(page);
@@ -947,6 +949,7 @@ test.describe('Tier 2 — UX, Undo/Redo, Timer, AI & Layout Edge Cases', { tag: 
       await expect(page.getByTestId('game-screen')).toHaveAttribute('data-current-player', '0');
       await expect(page.getByTestId('turn-banner')).toContainText('알파');
       await returnToLobby(page);
+      await openCustomSetup(page);
     }
 
     // Shuffle phase: 20 trials with shuffle ON -> bijection every trial & >= 2 distinct permutations
@@ -962,6 +965,7 @@ test.describe('Tier 2 — UX, Undo/Redo, Timer, AI & Layout Edge Cases', { tag: 
       seenOrders.add(order.join('|'));
 
       await returnToLobby(page);
+      await openCustomSetup(page);
       await expect(page.getByTestId('shuffle-order-toggle')).toHaveAttribute(
         'aria-checked',
         'true',
@@ -1051,6 +1055,8 @@ test.describe('Tier 2 — UX, Undo/Redo, Timer, AI & Layout Edge Cases', { tag: 
     await expect(page.getByTestId('lobby-screen')).toBeVisible();
     await expect(page.getByTestId('lobby-title')).toContainText('벽바둑');
 
+    await openCustomSetup(page);
+
     // Same-tick double DOM click on start-game-button (avoids coordinate click-through onto game board)
     await page.getByTestId('start-game-button').evaluate((el) => {
       const btn = el as HTMLButtonElement;
@@ -1090,6 +1096,7 @@ test.describe('Tier 2 — UX, Undo/Redo, Timer, AI & Layout Edge Cases', { tag: 
   }) => {
     await openLobby(page);
     await expect(page.getByTestId('lobby-screen')).toHaveRole('main');
+    await openCustomSetup(page);
 
     // Keyboard Tab traversal moves focus off variant-wallgo1 to another interactive element
     await page.getByTestId('variant-wallgo1').focus();

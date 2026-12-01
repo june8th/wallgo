@@ -13,6 +13,7 @@ import {
   ensureWallBreakActive,
   hWall,
   moveSelectedTo,
+  openCustomSetup,
   openLobby,
   placePiece,
   placeWallAt,
@@ -59,6 +60,7 @@ test.describe('Tier 2 — Lobby, Setup, Movement, Walls & Wall-Break Core Edge C
     page,
   }) => {
     await openLobby(page);
+    await openCustomSetup(page);
     await page.getByTestId('seat-name-0').fill('');
     await page.getByTestId('seat-name-1').fill('   ');
     await page.getByTestId('seat-name-2').fill('  \t  ');
@@ -79,6 +81,7 @@ test.describe('Tier 2 — Lobby, Setup, Movement, Walls & Wall-Break Core Edge C
     page,
   }) => {
     await openLobby(page);
+    await openCustomSetup(page);
 
     for (const i of [0, 1, 2] as const) {
       await expect(page.getByTestId(`seat-name-${i}`)).toHaveAttribute('maxlength', '12');
@@ -179,6 +182,7 @@ test.describe('Tier 2 — Lobby, Setup, Movement, Walls & Wall-Break Core Edge C
     page,
   }) => {
     await openLobby(page);
+    await openCustomSetup(page);
 
     const variants = ['variant-wallgo1', 'variant-wallgo2'] as const;
     for (const id of ['variant-wallgo2', 'variant-wallgo1', 'variant-wallgo2', 'variant-wallgo2'] as const) {

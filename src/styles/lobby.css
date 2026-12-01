@@ -561,3 +561,295 @@
     font-size: 1rem;
   }
 }
+
+/* ----------------------------------------------------------------------------
+   Plan B — Adaptive 3-Card Home Hub & Custom Setup Header / Wall Go II Hint
+   NOTE: .mini-board.mini-board--hero uses (0,2,0) specificity to beat history.css
+   ---------------------------------------------------------------------------- */
+
+.lobby-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+@media (min-width: 760px) {
+  .lobby-home-grid {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    gap: 20px;
+  }
+}
+
+.home-preview-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-card-elevated);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.mini-board.mini-board--hero {
+  width: 224px;
+  height: 224px;
+  flex-shrink: 0;
+}
+
+.home-preview-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.home-goal {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--ink-primary);
+}
+
+.home-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.home-step-pill {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(106, 70, 43, 0.09);
+  border: 1px solid rgba(106, 70, 43, 0.2);
+  color: var(--wood-dark);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.home-action-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-action-card {
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-medium);
+  background: var(--surface-card-elevated);
+  color: var(--ink-primary);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--dur-fast) var(--ease-tactile), border-color var(--dur-fast) ease, filter var(--dur-fast) ease;
+}
+
+.home-action-card:hover {
+  border-color: var(--wood-mid);
+  transform: translateY(-1px);
+}
+
+.home-action-card:active {
+  transform: translateY(0);
+}
+
+.home-action-card[data-primary='true'] {
+  border: 2px solid var(--wood-dark);
+  background: linear-gradient(135deg, #91623d 0%, var(--wood-mid) 58%, var(--wood-dark) 100%);
+  color: var(--ink-on-dark);
+  box-shadow:
+    0 8px 20px rgba(84, 54, 31, 0.28),
+    inset 0 1px 0 rgba(255, 232, 198, 0.34);
+}
+
+.home-action-card[data-primary='true']:hover {
+  filter: brightness(1.06);
+}
+
+.home-action-card--secondary {
+  background: var(--surface-subtle);
+}
+
+.home-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-card-title {
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.home-card-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 245, 224, 0.24);
+  border: 1px solid rgba(255, 236, 196, 0.48);
+  color: #fff8e6;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.home-card-desc {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  line-height: 1.35;
+}
+
+.home-action-card[data-primary='true'] .home-card-desc {
+  color: rgba(255, 246, 231, 0.88);
+}
+
+/* Custom Setup Sub-View Header & Wall Go II Hint */
+.lobby-custom-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-back-home {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-medium);
+  background: var(--surface-card-elevated);
+  color: var(--ink-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.btn-back-home:hover {
+  border-color: var(--wood-mid);
+  background: var(--surface-subtle);
+}
+
+.lobby-custom-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+}
+
+.wg2-diff-hint {
+  margin-top: 2px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(180, 128, 42, 0.1);
+  border: 1px solid rgba(180, 128, 42, 0.3);
+  color: var(--ink-primary);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+/* Compact density for 1024x768 & 820x820 so Custom Setup + wg2-diff-hint never overflows */
+@media (min-width: 760px) and (max-height: 860px) {
+  .lobby-shell {
+    gap: 10px;
+    padding: 13px 18px;
+  }
+
+  .lobby-header {
+    padding-bottom: 8px;
+  }
+
+  .mini-board.mini-board--hero {
+    width: 184px;
+    height: 184px;
+  }
+
+  .lobby-custom-bar {
+    min-height: 30px;
+  }
+
+  .btn-back-home {
+    min-height: 30px;
+    padding: 2px 10px;
+    font-size: 0.76rem;
+  }
+
+  .wg2-diff-hint {
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+}
+
+/* Mobile Home Hub Above-the-Fold (390x844 & 375x667) */
+@media (max-width: 640px) {
+  .lobby-home-grid {
+    gap: 10px;
+  }
+
+  .home-preview-card {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    padding: 10px 11px;
+    gap: 10px;
+  }
+
+  .mini-board.mini-board--hero {
+    width: 92px;
+    height: 92px;
+  }
+
+  .home-preview-copy {
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .home-goal {
+    font-size: 0.8rem;
+    line-height: 1.32;
+  }
+
+  .home-step-pills {
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .home-step-pill {
+    padding: 2px 6px;
+    font-size: 0.66rem;
+  }
+
+  .home-action-cards {
+    gap: 8px;
+  }
+
+  .home-action-card {
+    min-height: 58px;
+    padding: 10px 13px;
+    gap: 2px;
+  }
+
+  .home-card-title {
+    font-size: 0.92rem;
+  }
+
+  .home-card-badge {
+    padding: 1px 6px;
+    font-size: 0.64rem;
+  }
+
+  .home-card-desc {
+    font-size: 0.72rem;
+  }
+}

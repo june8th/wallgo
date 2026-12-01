@@ -345,41 +345,80 @@ describe('i18n SSR component rendering (KO vs EN + MiniBoardPreview isolation)',
     });
     const matchRecord = makeSampleMatchRecord(initialState);
 
-    const lobbyEnHtml = renderToStaticMarkup(
+    const lobbyBaseProps = {
+      config: {
+        ruleVariant: 'wallgo1' as const,
+        format: '3p' as const,
+        shuffleOrder: false,
+        timerSeconds: 0 as const,
+        players: [
+          { name: 'Player 1', colorToken: 'p1' as const, isAI: false, aiDifficulty: 'normal' as const },
+          { name: 'Player 2', colorToken: 'p2' as const, isAI: false, aiDifficulty: 'normal' as const },
+          { name: 'Player 3', colorToken: 'p3' as const, isAI: false, aiDifficulty: 'normal' as const },
+        ],
+      },
+      allSeats: [
+        { name: 'Player 1', colorToken: 'p1' as const, isAI: false, aiDifficulty: 'normal' as const },
+        { name: 'Player 2', colorToken: 'p2' as const, isAI: false, aiDifficulty: 'normal' as const },
+        { name: 'Player 3', colorToken: 'p3' as const, isAI: false, aiDifficulty: 'normal' as const },
+      ],
+      onChangeVariant: () => {},
+      onChangeFormat: () => {},
+      onChangeTimer: () => {},
+      onToggleShuffle: () => {},
+      onChangeSeatName: () => {},
+      onChangeSeatController: () => {},
+      onOpenRules: () => {},
+      onStart: () => {},
+    };
+
+    const lobbyHomeEnHtml = renderToStaticMarkup(
       createElement(I18nProvider, {
         initialLocale: 'en',
         children: createElement(Lobby, {
-          config: {
-            ruleVariant: 'wallgo1',
-            format: '3p',
-            shuffleOrder: false,
-            timerSeconds: 0,
-            players: [
-              { name: 'Player 1', colorToken: 'p1', isAI: false, aiDifficulty: 'normal' },
-              { name: 'Player 2', colorToken: 'p2', isAI: false, aiDifficulty: 'normal' },
-              { name: 'Player 3', colorToken: 'p3', isAI: false, aiDifficulty: 'normal' },
-            ],
-          },
-          allSeats: [
-            { name: 'Player 1', colorToken: 'p1', isAI: false, aiDifficulty: 'normal' },
-            { name: 'Player 2', colorToken: 'p2', isAI: false, aiDifficulty: 'normal' },
-            { name: 'Player 3', colorToken: 'p3', isAI: false, aiDifficulty: 'normal' },
-          ],
-          onChangeVariant: () => {},
-          onChangeFormat: () => {},
-          onChangeTimer: () => {},
-          onToggleShuffle: () => {},
-          onChangeSeatName: () => {},
-          onChangeSeatController: () => {},
-          onOpenRules: () => {},
-          onStart: () => {},
+          ...lobbyBaseProps,
+          subView: 'home',
+          isReturningPlayer: false,
         }),
       }),
     );
-    expect(lobbyEnHtml).toContain('Start Game');
-    expect(lobbyEnHtml).toContain('data-testid="language-toggle"');
-    expect(lobbyEnHtml).toContain('data-locale="en"');
-    expect(HANGUL_REGEX.test(lobbyEnHtml)).toBe(false);
+    expect(lobbyHomeEnHtml).toContain('data-testid="home-preview-card"');
+    expect(lobbyHomeEnHtml).toContain('data-testid="home-tutorial-btn"');
+    expect(lobbyHomeEnHtml).toContain('data-testid="home-quick-ai-btn"');
+    expect(lobbyHomeEnHtml).toContain('data-testid="home-custom-setup-btn"');
+    expect(lobbyHomeEnHtml).toContain('data-testid="language-toggle"');
+    expect(lobbyHomeEnHtml).toContain('data-locale="en"');
+    expect(HANGUL_REGEX.test(lobbyHomeEnHtml)).toBe(false);
+
+    const lobbyCustomEnHtml = renderToStaticMarkup(
+      createElement(I18nProvider, {
+        initialLocale: 'en',
+        children: createElement(Lobby, {
+          ...lobbyBaseProps,
+          subView: 'custom',
+          config: { ...lobbyBaseProps.config, ruleVariant: 'wallgo2' },
+        }),
+      }),
+    );
+    expect(lobbyCustomEnHtml).toContain('Start Game');
+    expect(lobbyCustomEnHtml).toContain('data-testid="custom-back-home-btn"');
+    expect(lobbyCustomEnHtml).toContain('data-testid="wg2-diff-hint"');
+    expect(lobbyCustomEnHtml).toContain('data-testid="language-toggle"');
+    expect(lobbyCustomEnHtml).toContain('data-locale="en"');
+    expect(HANGUL_REGEX.test(lobbyCustomEnHtml)).toBe(false);
+
+    const rulesWg1EnHtml = renderToStaticMarkup(
+      createElement(I18nProvider, {
+        initialLocale: 'en',
+        children: createElement(RulesModal, {
+          open: true,
+          initialVariant: 'wallgo1',
+          onClose: () => {},
+        }),
+      }),
+    );
+    expect(rulesWg1EnHtml).toContain('mini-board--rules');
+    expect(HANGUL_REGEX.test(rulesWg1EnHtml)).toBe(false);
 
     const rulesEnHtml = renderToStaticMarkup(
       createElement(I18nProvider, {
@@ -593,7 +632,97 @@ describe('i18n SSR component rendering (KO vs EN + MiniBoardPreview isolation)',
     expect(sidePanelHtml).toContain('data-testid="substitute-ai-button-1"');
     expect(sidePanelHtml).toContain('data-testid="online-claim-host-button"');
     expect(sidePanelHtml).toContain('data-online-disabled="true"');
+    expect(sidePanelHtml).not.toContain('data-testid="hint-button"');
     expect(HANGUL_REGEX.test(sidePanelHtml)).toBe(false);
+
+    const localSelectState: GameState = {
+      ...stateWithWall,
+      phase: 'select_piece',
+    };
+    const localSidePanelHtml = renderToStaticMarkup(
+      createElement(I18nProvider, {
+        initialLocale: 'en',
+        children: createElement(SidePanel, {
+          state: localSelectState,
+          validMoves: [],
+          canWallBreak: false,
+          canCancelMove: false,
+          canUndo: false,
+          canRedo: false,
+          isAiTurn: false,
+          timerRemaining: 80,
+          timerPaused: false,
+          isTimerEffectivelyPaused: false,
+          showReopenResult: false,
+          canRequestHint: true,
+          onRequestHint: () => {},
+          onSelectPlacementKind: () => {},
+          onToggleWallBreak: () => {},
+          onCancelMove: () => {},
+          onUndo: () => {},
+          onRedo: () => {},
+          onTogglePause: () => {},
+          onOpenRules: () => {},
+          onBackToLobby: () => {},
+          onReopenResult: () => {},
+        }),
+      }),
+    );
+    expect(localSidePanelHtml).toContain('data-testid="turn-stepper"');
+    expect(localSidePanelHtml).toContain('data-active-step="select"');
+    expect(localSidePanelHtml).toContain('data-testid="hint-button"');
+    expect(HANGUL_REGEX.test(localSidePanelHtml)).toBe(false);
+
+    const { TutorialScreen } = await import('../../components/TutorialScreen');
+    const tutorialHtml = renderToStaticMarkup(
+      createElement(I18nProvider, {
+        initialLocale: 'en',
+        children: createElement(TutorialScreen, {
+          onComplete: () => {},
+          onStartQuickAi: () => {},
+          onGoHome: () => {},
+          onSkip: () => {},
+        }),
+      }),
+    );
+    expect(tutorialHtml).toContain('data-testid="tutorial-screen"');
+    expect(tutorialHtml).toContain('data-step="1"');
+    expect(tutorialHtml).toContain('data-testid="tutorial-progress"');
+    expect(tutorialHtml).toContain('data-testid="tutorial-skip-btn"');
+    expect(HANGUL_REGEX.test(tutorialHtml)).toBe(false);
+
+    const { OnlinePanel } = await import('../../components/OnlinePanel');
+    const onlineUnconfiguredHtml = renderToStaticMarkup(
+      createElement(I18nProvider, {
+        initialLocale: 'en',
+        children: createElement(OnlinePanel, {
+          redisConfigured: 'false',
+          nickname: 'Tester',
+          config: {
+            ruleVariant: 'wallgo1',
+            format: '3p',
+            timerSeconds: 0,
+            shuffleOrder: false,
+          },
+          joinCode: '',
+          submitting: false,
+          errorMessage: null,
+          onChangeNickname: () => {},
+          onChangeVariant: () => {},
+          onChangeFormat: () => {},
+          onChangeTimer: () => {},
+          onToggleShuffle: () => {},
+          onChangeJoinCode: () => {},
+          onCreateRoom: () => {},
+          onJoinRoom: () => {},
+          onSwitchToLocal: () => {},
+        }),
+      }),
+    );
+    expect(onlineUnconfiguredHtml).toContain('data-testid="redis-unconfigured-notice"');
+    expect(onlineUnconfiguredHtml).toContain('data-testid="online-go-local-button"');
+    expect(onlineUnconfiguredHtml).not.toMatch(/UPSTASH_REDIS_REST_URL|Vercel/i);
+    expect(HANGUL_REGEX.test(onlineUnconfiguredHtml)).toBe(false);
 
     const finishedState: GameState = {
       ...stateWithWall,

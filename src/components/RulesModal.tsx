@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { RuleVariant } from '../engine';
 import { useI18n } from '../i18n';
 import type { RuleBullet } from '../i18n';
+import type { MatchFinalBoardSnapshot, MatchPlayerSummary } from '../shared';
+import { MiniBoardPreview } from './MiniBoardPreview';
 
 export interface RulesModalProps {
   open: boolean;
@@ -10,6 +12,75 @@ export interface RulesModalProps {
 }
 
 type RulesTab = 'wallgo1' | 'wallgo2' | 'scoring';
+
+const RULES_PREVIEW_PLAYERS: readonly Pick<MatchPlayerSummary, 'playerId' | 'colorToken'>[] = [
+  { playerId: 0, colorToken: 'p1' },
+  { playerId: 1, colorToken: 'p2' },
+];
+
+const RULES_STEP_BOARDS: readonly [
+  MatchFinalBoardSnapshot,
+  MatchFinalBoardSnapshot,
+  MatchFinalBoardSnapshot,
+] = [
+  // Step 1: Piece moved orthogonally
+  {
+    pieces: [
+      { id: 'r1_p0', ownerId: 0, kind: 'standard', row: 3, col: 4 },
+      { id: 'r1_p1', ownerId: 1, kind: 'standard', row: 1, col: 5 },
+    ],
+    walls: {},
+    lastPlacedWall: null,
+  },
+  // Step 2: Adjacent wall placed next to moved piece
+  {
+    pieces: [
+      { id: 'r2_p0', ownerId: 0, kind: 'standard', row: 3, col: 4 },
+      { id: 'r2_p1', ownerId: 1, kind: 'standard', row: 1, col: 5 },
+    ],
+    walls: {
+      'v:3:4': { orientation: 'v', row: 3, col: 4, ownerId: 0 },
+    },
+    lastPlacedWall: { orientation: 'v', row: 3, col: 4 },
+  },
+  // Step 3: Closing wall secures 4-cell territory
+  {
+    pieces: [
+      { id: 'r3_p0_a', ownerId: 0, kind: 'standard', row: 1, col: 1 },
+      { id: 'r3_p0_b', ownerId: 0, kind: 'standard', row: 5, col: 2 },
+      { id: 'r3_p1', ownerId: 1, kind: 'standard', row: 4, col: 5 },
+    ],
+    walls: {
+      'h:1:0': { orientation: 'h', row: 1, col: 0, ownerId: 0 },
+      'h:1:1': { orientation: 'h', row: 1, col: 1, ownerId: 0 },
+      'v:0:1': { orientation: 'v', row: 0, col: 1, ownerId: 0 },
+      'v:1:1': { orientation: 'v', row: 1, col: 1, ownerId: 0 },
+    },
+    lastPlacedWall: { orientation: 'v', row: 1, col: 1 },
+  },
+];
+
+function RulesVisualGuide() {
+  const { t } = useI18n();
+  return (
+    <div className="rules-visual-guide">
+      <p className="rules-visual-title">{t.rules.visualGuideTitle}</p>
+      <div className="rules-visual-grid">
+        {RULES_STEP_BOARDS.map((board, index) => (
+          <div key={index} className="rules-visual-step">
+            <MiniBoardPreview
+              board={board}
+              players={RULES_PREVIEW_PLAYERS}
+              className="mini-board--rules"
+              ariaLabel={t.rules.visualStepAria(index + 1)}
+            />
+            <span className="rules-visual-caption">{t.rules.visualSteps[index]}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function RulesBulletList({ items }: { items: readonly RuleBullet[] }) {
   return (
@@ -114,6 +185,7 @@ export function RulesModal({ open, initialVariant, onClose }: RulesModalProps) {
         <div className="modal-body" role="tabpanel">
           {activeTab === 'wallgo1' && (
             <div className="rules-section">
+              <RulesVisualGuide />
               <RulesBulletList items={t.rules.wg1Items} />
             </div>
           )}
@@ -205,6 +277,7 @@ export function RulesModal({ open, initialVariant, onClose }: RulesModalProps) {
 
           {activeTab === 'scoring' && (
             <div className="rules-section">
+              <RulesVisualGuide />
               <RulesBulletList items={t.rules.scoringItems} />
             </div>
           )}

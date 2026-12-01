@@ -7,6 +7,7 @@ import {
   canSmartUndo,
   canToggleWallBreak,
   cancelTurnMove,
+  cellToCoordLabel,
   confirmWallGo2BreakWall,
   createInitialGameState,
   createPrisonMatchRound2State,
@@ -35,7 +36,13 @@ import type {
   WallEdge,
   WallGo2PieceKind,
 } from './engine';
-import { applyBotTurnAction, chooseAiPlacement, chooseAiTurn } from './ai';
+import {
+  applyBotTurnAction,
+  chooseAiPlacement,
+  chooseAiTurn,
+  computeLocalHint,
+  prepareLocalHintState,
+} from './ai';
 import {
   buildCommitTurnActionFromDraft,
   extractRawInviteCodeFromLocation,
@@ -47,8 +54,9 @@ import {
   useOnlineRoom,
 } from './api';
 import { Board } from './components/Board';
+import type { BoardGuideHighlight } from './components/Board';
 import { Lobby } from './components/Lobby';
-import type { LobbyModeTab } from './components/Lobby';
+import type { LobbyModeTab, LobbySubView } from './components/Lobby';
 import { MatchHistoryView } from './components/MatchHistoryView';
 import { OnlinePanel } from './components/OnlinePanel';
 import type { RedisConfiguredState } from './components/OnlinePanel';
@@ -58,6 +66,7 @@ import { ResultModal } from './components/ResultModal';
 import { RulesModal } from './components/RulesModal';
 import { SidePanel } from './components/SidePanel';
 import type { SidePanelOnlineProps, SidePanelOnlineSeatMeta } from './components/SidePanel';
+import { TutorialScreen } from './components/TutorialScreen';
 import {
   I18nProvider,
   formatAutoSkipToast,
@@ -78,16 +87,20 @@ import {
   createLocalGameSession,
   getRoomSession,
   getSavedNickname,
+  isReturningPlayer,
   loadLocalMatches,
+  loadOnboardingProgress,
+  markMatchPlayed,
+  markTutorialCompleted,
   readLocalMatchesSafe,
   redoLocalSession,
   undoLocalSession,
   updateLocalSessionTransient,
   upsertLocalMatch,
 } from './storage';
-import type { LocalGameSession } from './storage';
+import type { LocalGameSession, OnboardingProgress } from './storage';
 
-type AppScreen = 'lobby' | 'online-room' | 'game' | 'history' | 'replay';
+type AppScreen = 'lobby' | 'tutorial' | 'online-room' | 'game' | 'history' | 'replay';
 
 type ToastPayload =
   | {
@@ -134,6 +147,12 @@ function AppContent() {
 
   const [screen, setScreen] = useState<AppScreen>('lobby');
   const [lobbyTab, setLobbyTab] = useState<LobbyModeTab>('local');
+  const [lobbySubView, setLobbySubView] = useState<LobbySubView>('home');
+  const [onboardingProgress, setOnboardingProgress] = useState<OnboardingProgress>(() =>
+    loadOnboardingProgress(),
+  );
+  const [guideHighlight, setGuideHighlight] = useState<BoardGuideHighlight | null>(null);
+  const preserveGuideHighlightStateRef = useRef<GameState | null>(null);
   const [ruleVariant, setRuleVariant] = useState<RuleVariant>('wallgo1');
   const [format, setFormat] = useState<GameFormat>('3p');
   const [timerSeconds, setTimerSeconds] = useState<TimerSeconds>(0);
@@ -199,6 +218,7 @@ function AppContent() {
   const onlineGameSeqRef = useRef<number>(0);
   const deepLinkCheckedRef = useRef<boolean>(false);
   const healthCheckedRef = useRef<boolean>(false);
+  const lastLocalLaunchConfigRef = useRef<LobbyConfig | null>(null);
 
   const showToast = useCallback((payload: ToastPayload) => {
     toastSeqRef.current += 1;
@@ -605,14 +625,67 @@ function AppContent() {
     setTimerPaused(false);
     setTimerRemaining(initial.timerSeconds);
     setToast(null);
+    setGuideHighlight(null);
     setScreen('game');
   }, []);
 
   const handleStartFromLobby = useCallback(() => {
     const normalized = normalizeLobbyConfigForLocale(lobbyConfig, locale);
+    lastLocalLaunchConfigRef.current = normalized;
+    setOnboardingProgress(markMatchPlayed());
     const initial = createInitialGameState(normalized);
     launchFreshGame(initial);
   }, [lobbyConfig, locale, launchFreshGame]);
+
+  const handleQuickStartAi = useCallback(() => {
+    const defaults = DEFAULT_PLAYER_NAMES_BY_LOCALE[locale];
+    const quickConfig: LobbyConfig = normalizeLobbyConfigForLocale(
+      {
+        ruleVariant: 'wallgo1',
+        format: '2p',
+        shuffleOrder: false,
+        timerSeconds: 0,
+        players: [
+          {
+            name: allSeats[0]?.name || defaults[0],
+            colorToken: 'p1',
+            isAI: false,
+            aiDifficulty: 'normal',
+          },
+          {
+            name: defaults[1],
+            colorToken: 'p2',
+            isAI: true,
+            aiDifficulty: 'easy',
+          },
+        ],
+      },
+      locale,
+    );
+    lastLocalLaunchConfigRef.current = quickConfig;
+    setOnboardingProgress(markMatchPlayed());
+    const initial = createInitialGameState(quickConfig);
+    launchFreshGame(initial);
+  }, [allSeats, locale, launchFreshGame]);
+
+  const handleOpenTutorial = useCallback(() => {
+    setRulesOpen(false);
+    setToast(null);
+    setGuideHighlight(null);
+    setScreen('tutorial');
+  }, []);
+
+  const handleMarkTutorialDone = useCallback(() => {
+    setOnboardingProgress(markTutorialCompleted());
+  }, []);
+
+  const handleSkipTutorial = useCallback(() => {
+    setRulesOpen(false);
+    setGuideHighlight(null);
+    setLobbyTab('local');
+    setLobbySubView('home');
+    setScreen('lobby');
+  }, []);
 
   const handleStartRound2 = useCallback(() => {
     if (!state || state.format !== '3p' || state.phase !== 'game_over') return;
@@ -638,7 +711,8 @@ function AppContent() {
       launchFreshGame({ ...round2Rematch, isPrisonMatchRound2: true });
       return;
     }
-    const normalized = normalizeLobbyConfigForLocale(lobbyConfig, locale);
+    const baseConfig = lastLocalLaunchConfigRef.current ?? lobbyConfig;
+    const normalized = normalizeLobbyConfigForLocale(baseConfig, locale);
     const fresh = createInitialGameState(normalized);
     launchFreshGame(fresh);
   }, [state, lobbyConfig, locale, launchFreshGame]);
@@ -648,7 +722,9 @@ function AppContent() {
     setTimerPaused(false);
     setResultDismissed(false);
     setToast(null);
+    setGuideHighlight(null);
     setActiveReplayMatch(null);
+    setLobbySubView('home');
     if (onlineRoom.room) {
       void onlineRoom.leaveRoom();
     }
@@ -720,6 +796,98 @@ function AppContent() {
       !isAiTurn &&
       !timerPaused &&
       !rulesOpen;
+
+  useEffect(() => {
+    if (
+      screen === 'game' &&
+      state !== null &&
+      preserveGuideHighlightStateRef.current === state
+    ) {
+      preserveGuideHighlightStateRef.current = null;
+      return;
+    }
+    preserveGuideHighlightStateRef.current = null;
+    setGuideHighlight(null);
+  }, [state, screen]);
+
+  const handleRequestHint = useCallback(() => {
+    if (isOnlineGame || !isBoardInteractive || !state) {
+      return;
+    }
+    const hint = computeLocalHint(state);
+    if (!hint) {
+      return;
+    }
+
+    const prepared = prepareLocalHintState(state, hint);
+    if (prepared.stateChanged && localSession) {
+      preserveGuideHighlightStateRef.current = prepared.nextState;
+      setLocalSession(updateLocalSessionTransient(localSession, prepared.nextState));
+    } else {
+      preserveGuideHighlightStateRef.current = null;
+    }
+
+    const formatWallLabel = (wall: WallEdge): string => {
+      const c1 = cellToCoordLabel({ row: wall.row, col: wall.col });
+      const c2 = cellToCoordLabel(
+        wall.orientation === 'h'
+          ? { row: wall.row + 1, col: wall.col }
+          : { row: wall.row, col: wall.col + 1 },
+      );
+      return `${c1}-${c2}`;
+    };
+
+    if (hint.kind === 'placement' && hint.cell) {
+      setGuideHighlight({ cell: hint.cell });
+      const coord = cellToCoordLabel(hint.cell);
+      const message = hint.pieceKind
+        ? t.hud.hintToastPlacementWg2(coord, t.common.pieceKindFull[hint.pieceKind])
+        : t.hud.hintToastPlacement(coord);
+      showToast({ kind: 'custom', message });
+      return;
+    }
+
+    if (hint.kind === 'select_piece' && hint.pieceId) {
+      setGuideHighlight({ pieceId: hint.pieceId });
+      const targetPiece = state.pieces.find((p) => p.id === hint.pieceId);
+      const coord = targetPiece
+        ? cellToCoordLabel({ row: targetPiece.row, col: targetPiece.col })
+        : '';
+      showToast({ kind: 'custom', message: t.hud.hintToastPiece(coord) });
+      return;
+    }
+
+    if (hint.kind === 'move_piece' && hint.cell) {
+      setGuideHighlight({ cell: hint.cell });
+      const coord = cellToCoordLabel(hint.cell);
+      showToast({
+        kind: 'custom',
+        message: prepared.wallBreakToggleStillNeeded
+          ? t.hud.hintToastNeedBreakToggle
+          : t.hud.hintToastMove(coord),
+      });
+      return;
+    }
+
+    if (hint.kind === 'break_wall' && hint.wall) {
+      setGuideHighlight({ wall: hint.wall });
+      showToast({
+        kind: 'custom',
+        message: prepared.wallBreakToggleStillNeeded
+          ? t.hud.hintToastNeedBreakToggle
+          : t.hud.hintToastBreakWall(formatWallLabel(hint.wall)),
+      });
+      return;
+    }
+
+    if (hint.kind === 'place_wall' && hint.wall) {
+      setGuideHighlight({ wall: hint.wall });
+      showToast({
+        kind: 'custom',
+        message: t.hud.hintToastWall(formatWallLabel(hint.wall)),
+      });
+    }
+  }, [isOnlineGame, isBoardInteractive, state, localSession, t, showToast]);
 
   const validMoves = useMemo(() => {
     if (
@@ -1069,6 +1237,13 @@ function AppContent() {
           onLoadOnlineMatch={handleLoadOnlineMatch}
           onRefreshOnline={refreshOnlineHistory}
         />
+      ) : screen === 'tutorial' ? (
+        <TutorialScreen
+          onComplete={handleMarkTutorialDone}
+          onStartQuickAi={handleQuickStartAi}
+          onGoHome={handleSkipTutorial}
+          onSkip={handleSkipTutorial}
+        />
       ) : screen === 'online-room' && onlineRoom.room ? (
         <OnlineWaitingRoom
           room={onlineRoom.room}
@@ -1115,6 +1290,7 @@ function AppContent() {
             pendingBreakTarget={state.turnSubState.pendingBreakChoice?.destination ?? null}
             isInteractive={isBoardInteractive}
             isPaused={isOnlineGame ? false : timerPaused}
+            guideHighlight={isOnlineGame ? null : guideHighlight}
             onCellClick={handleCellClick}
             onWallClick={handleWallClick}
           />
@@ -1133,6 +1309,8 @@ function AppContent() {
             timerPaused={isOnlineGame ? false : timerPaused}
             isTimerEffectivelyPaused={isTimerEffectivelyPaused}
             showReopenResult={state.phase === 'game_over' && resultDismissed}
+            canRequestHint={!isOnlineGame && isBoardInteractive}
+            onRequestHint={isOnlineGame ? undefined : handleRequestHint}
             onSelectPlacementKind={handleSelectPlacementKind}
             onToggleWallBreak={handleToggleWallBreak}
             onCancelMove={handleCancelMove}
@@ -1182,10 +1360,18 @@ function AppContent() {
           config={lobbyConfig}
           allSeats={allSeats}
           activeTab={lobbyTab}
+          subView={lobbySubView}
+          isReturningPlayer={isReturningPlayer(onboardingProgress)}
           onTabChange={(tab) => {
             onlineRoom.setError(null);
             setLobbyTab(tab);
+            if (tab === 'local') {
+              setLobbySubView('home');
+            }
           }}
+          onSubViewChange={setLobbySubView}
+          onStartTutorial={handleOpenTutorial}
+          onQuickStartAi={handleQuickStartAi}
           onOpenHistory={handleOpenHistory}
           onlinePanelSlot={
             <OnlinePanel
@@ -1211,6 +1397,11 @@ function AppContent() {
               onChangeJoinCode={setJoinCode}
               onCreateRoom={handleCreateOnlineRoom}
               onJoinRoom={handleJoinOnlineRoom}
+              onSwitchToLocal={() => {
+                onlineRoom.setError(null);
+                setLobbyTab('local');
+                setLobbySubView('home');
+              }}
             />
           }
           onChangeVariant={setRuleVariant}

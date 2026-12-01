@@ -273,6 +273,23 @@
   font-size: 0.78rem;
 }
 
+.btn-online-go-local {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--wood-dark);
+  background: linear-gradient(135deg, #91623d 0%, var(--wood-mid) 58%, var(--wood-dark) 100%);
+  color: var(--ink-on-dark);
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(84, 54, 31, 0.22);
+}
+
+.btn-online-go-local:hover {
+  filter: brightness(1.06);
+}
+
 /* ----------------------------------------------------------------------------
    3. Online Waiting Room (online-room-screen)
    ---------------------------------------------------------------------------- */

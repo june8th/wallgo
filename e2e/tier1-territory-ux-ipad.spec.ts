@@ -11,6 +11,7 @@ import {
   configureLobby,
   hWall,
   inspectBoardFromResult,
+  openCustomSetup,
   openLobby,
   openLobbyWithPausedClock,
   openRulesModal,
@@ -794,6 +795,10 @@ test.describe(
       ).toBeDefined();
 
       await openLobby(page);
+      await assertZeroOverflow(page, expectedViewport);
+      await assertNoDuplicateVisibleTestIds(page);
+
+      await openCustomSetup(page);
       await assertZeroOverflow(page, expectedViewport);
       await assertNoDuplicateVisibleTestIds(page);
 

@@ -6,6 +6,7 @@ import './styles/board.css';
 import './styles/lobby.css';
 import './styles/online.css';
 import './styles/history.css';
+import './styles/tutorial.css';
 import App from './App';
 
 const rootElement = document.getElementById('root');

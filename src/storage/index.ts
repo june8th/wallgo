@@ -39,3 +39,12 @@ export type {
   LocalReplayHistory,
   ReadLocalMatchesResult,
 } from './localHistory';
+
+export {
+  ONBOARDING_STORAGE_KEY,
+  isReturningPlayer,
+  loadOnboardingProgress,
+  markMatchPlayed,
+  markTutorialCompleted,
+} from './onboarding';
+export type { OnboardingProgress } from './onboarding';

@@ -64,6 +64,7 @@ export const V2_STORAGE_KEYS = {
   profile: 'wallgo.profile',
   roomSessions: 'wallgo.roomSessions',
   localMatches: 'wallgo.localMatches',
+  onboarding: 'wallgo_onboarding_v1',
 } as const;
 
 export const V2_ROOM_CODE_REGEX = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
@@ -977,7 +978,7 @@ export async function assertNoUninterpolatedTemplates(
   const violations = await scope.evaluate((rootEl) => {
     const tokenRe = /\{[a-zA-Z0-9_]+\}/;
     const rawKeyRe =
-      /\b(?:meta|lobby|game|board|side|hud|rules|result|online|waiting|room|history|replay|toast|action|common|error)(?:\.[a-z0-9_]+)+\b/i;
+      /\b(?:meta|lobby|game|board|side|hud|rules|result|online|waiting|room|history|replay|toast|action|common|error|tutorial|home|onboarding)(?:\.[a-z0-9_]+)+\b/i;
     const badLiteralRe = /\b(?:undefined|NaN)\b/;
     const ignoredTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
     const excludedInputTypes = new Set(['hidden', 'range', 'checkbox', 'radio']);
@@ -1206,7 +1207,7 @@ export async function openLocalTab(page: Page): Promise<void> {
     await tab.click();
   }
   await expect(tab).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByTestId('start-game-button')).toBeVisible();
+  await expect(page.getByTestId('home-custom-setup-btn')).toBeVisible();
 }
 
 export async function openHistoryScreen(page: Page): Promise<void> {

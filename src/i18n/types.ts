@@ -77,6 +77,21 @@ export interface Messages {
     }>;
     readonly footerSummary: (variant: RuleVariant, format: GameFormat, timerSeconds: TimerSeconds) => string;
     readonly startGame: string;
+    readonly homePreviewAria: string;
+    readonly homeGoal: string;
+    readonly homeSteps: readonly [string, string, string];
+    readonly homeBadgeFirstVisit: string;
+    readonly homeBadgeReturning: string;
+    readonly homeTutorialTitle: string;
+    readonly homeTutorialDesc: string;
+    readonly homeQuickAiTitle: string;
+    readonly homeQuickAiDesc: string;
+    readonly homeCustomTitle: string;
+    readonly homeCustomDesc: string;
+    readonly customTitle: string;
+    readonly backHomeButton: string;
+    readonly wg2QuickDiffTitle: string;
+    readonly wg2QuickDiffBody: string;
   };
   readonly board: {
     readonly regionAria: string;
@@ -115,6 +130,21 @@ export interface Messages {
     readonly redoButton: string;
     readonly rulesButton: string;
     readonly lobbyButton: string;
+    readonly stepperAria: string;
+    readonly stepper: {
+      readonly select: string;
+      readonly move: string;
+      readonly wall: string;
+    };
+    readonly hintButton: string;
+    readonly hintAria: string;
+    readonly hintToastPlacement: (coord: string) => string;
+    readonly hintToastPlacementWg2: (coord: string, pieceLabel: string) => string;
+    readonly hintToastPiece: (coord: string) => string;
+    readonly hintToastMove: (coord: string) => string;
+    readonly hintToastWall: (label: string) => string;
+    readonly hintToastBreakWall: (label: string) => string;
+    readonly hintToastNeedBreakToggle: string;
     readonly guidance: {
       readonly gameOver: string;
       readonly aiThinking: (name: string) => string;
@@ -178,6 +208,39 @@ export interface Messages {
     readonly wg2DiagramRoundDesc: string;
     readonly wg2Items: readonly RuleBullet[];
     readonly scoringItems: readonly RuleBullet[];
+    readonly visualGuideTitle: string;
+    readonly visualSteps: readonly [string, string, string];
+    readonly visualStepAria: (step: number) => string;
+  };
+  readonly tutorial: {
+    readonly title: string;
+    readonly progress: (step: number, total: number) => string;
+    readonly skipButton: string;
+    readonly skipAria: string;
+    readonly scoreLabel: string;
+    readonly step1Title: string;
+    readonly step1SelectPrompt: string;
+    readonly step1MovePrompt: string;
+    readonly step2Title: string;
+    readonly step2Prompt: string;
+    readonly step3Title: string;
+    readonly step3Prompt: string;
+    readonly step3Celebration: string;
+    readonly step4Title: string;
+    readonly step4TogglePrompt: string;
+    readonly step4BreakPrompt: string;
+    readonly step4MovePrompt: string;
+    readonly step4WallPrompt: string;
+    readonly wrongPieceFeedback: string;
+    readonly wrongCellFeedback: string;
+    readonly wrongWallFeedback: string;
+    readonly needWallBreakFeedback: string;
+    readonly stepCompleteBanner: string;
+    readonly completeTitle: string;
+    readonly completeDesc: string;
+    readonly startFirstAiMatch: string;
+    readonly backHome: string;
+    readonly replayButton: string;
   };
   readonly toast: {
     readonly autoSkip: (names: readonly string[]) => string;
@@ -294,8 +357,8 @@ export interface Messages {
     readonly checkingStatus: string;
     readonly redisUnconfiguredTitle: string;
     readonly redisUnconfiguredDesc: string;
-    readonly redisUnconfiguredSteps: readonly [string, string, string];
     readonly redisUnconfiguredLocalNote: string;
+    readonly goToLocalButton: string;
     readonly comingSoonFallback: string;
     readonly waitingTitle: string;
     readonly roomCodeLabel: string;

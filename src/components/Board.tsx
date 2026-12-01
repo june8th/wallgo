@@ -3,6 +3,7 @@ import {
   COL_LABELS,
   ROW_LABELS,
   cellToCoordLabel,
+  getSelectablePieceIds,
   wallKey,
 } from '../engine';
 import type {
@@ -33,6 +34,13 @@ export interface ReplayBoardHighlight {
   placedWall?: WallEdge | null;
 }
 
+export interface BoardGuideHighlight {
+  cell?: CellPos | null;
+  pieceId?: string | null;
+  wall?: WallEdge | null;
+  label?: string;
+}
+
 export interface BoardProps {
   state: GameState;
   validMoves: ValidMoveOption[];
@@ -41,6 +49,7 @@ export interface BoardProps {
   isInteractive: boolean;
   isPaused: boolean;
   replayHighlight?: ReplayBoardHighlight | null;
+  guideHighlight?: BoardGuideHighlight | null;
   onCellClick: (row: number, col: number) => void;
   onWallClick: (edge: WallEdge) => void;
 }
@@ -96,6 +105,7 @@ export function Board({
   isInteractive,
   isPaused,
   replayHighlight = null,
+  guideHighlight = null,
   onCellClick,
   onWallClick,
 }: BoardProps) {
@@ -112,6 +122,11 @@ export function Board({
   for (const piece of state.pieces) {
     pieceAtKey.set(`${piece.row},${piece.col}`, piece);
   }
+
+  const selectablePieceIds =
+    isInteractive && state.phase === 'select_piece'
+      ? new Set(getSelectablePieceIds(state))
+      : null;
 
   const validMoveByKey = new Map<string, ValidMoveOption>();
   if (isInteractive && state.phase === 'move_piece') {
@@ -142,6 +157,7 @@ export function Board({
     ? wallKey(replayHighlight.brokenWall)
     : null;
   const isResealedStep = Boolean(replayHighlight?.isResealed);
+  const guideWallKey = guideHighlight?.wall ? wallKey(guideHighlight.wall) : null;
 
   const cells: React.ReactNode[] = [];
   for (let r = 0; r < BOARD_SIZE; r++) {
@@ -173,6 +189,21 @@ export function Board({
         piece !== undefined &&
         state.turnSubState.selectedPieceId === piece.id &&
         (state.phase === 'move_piece' || state.phase === 'place_wall');
+
+      const isSelectable =
+        piece !== undefined && Boolean(selectablePieceIds?.has(piece.id));
+
+      const isGuideCell = Boolean(
+        guideHighlight?.cell &&
+          guideHighlight.cell.row === r &&
+          guideHighlight.cell.col === c,
+      );
+
+      const isGuidePiece = Boolean(
+        piece !== undefined &&
+          guideHighlight?.pieceId &&
+          guideHighlight.pieceId === piece.id,
+      );
 
       const isPendingTarget =
         pendingBreakTarget !== null &&
@@ -217,14 +248,27 @@ export function Board({
         ariaParts.push(t.board.moveWallBreakAria);
       }
 
-      const cellClassName =
-        replayRole !== 'none' ? `board-cell cell-replay-${replayRole}` : 'board-cell';
+      const cellClasses = ['board-cell'];
+      if (replayRole !== 'none') {
+        cellClasses.push(`cell-replay-${replayRole}`);
+      }
+      if (isGuideCell) {
+        cellClasses.push('cell-guide-highlight');
+      }
+
+      const pieceClasses = ['piece-token'];
+      if (isSelectable) {
+        pieceClasses.push('piece-selectable');
+      }
+      if (isGuidePiece) {
+        pieceClasses.push('piece-guide-highlight');
+      }
 
       cells.push(
         <button
           key={`cell-${r}-${c}`}
           type="button"
-          className={cellClassName}
+          className={cellClasses.join(' ')}
           data-testid={`cell-${r}-${c}`}
           data-row={r}
           data-col={c}
@@ -240,6 +284,7 @@ export function Board({
           data-territory-size={territorySize}
           data-pending-target={isPendingTarget ? 'true' : 'false'}
           data-replay-role={replayRole !== 'none' ? replayRole : undefined}
+          data-guide-highlight={isGuideCell ? 'true' : undefined}
           aria-label={ariaParts.join(', ')}
           style={{
             gridRow: 2 * r + 1,
@@ -252,13 +297,15 @@ export function Board({
         >
           {piece && (
             <span
-              className="piece-token"
+              className={pieceClasses.join(' ')}
               data-testid={`piece-${piece.id}`}
               data-owner={piece.ownerId}
               data-kind={piece.kind}
               data-row={r}
               data-col={c}
               data-selected={isSelected ? 'true' : 'false'}
+              data-selectable={isSelectable ? 'true' : undefined}
+              data-guide-highlight={isGuidePiece ? 'true' : undefined}
               data-player-color={pieceColorToken}
             >
               <PieceGlyph kind={piece.kind} />
@@ -299,6 +346,7 @@ export function Board({
       const isLast = lastWallKey === key;
       const isBrokenEdge = brokenWallKey === key;
       const isResealedEdge = isBrokenEdge && isResealedStep && placed !== undefined;
+      const isGuideWall = guideWallKey === key;
 
       const c1 = cellToCoordLabel({ row: r, col: c });
       const c2 = cellToCoordLabel({ row: r + 1, col: c });
@@ -350,16 +398,27 @@ export function Board({
               </span>
             </div>
           )}
+          {isGuideWall && !interactive && (
+            <div
+              className="wall-guide-beacon"
+              data-orientation="h"
+              data-guide-highlight="true"
+              aria-hidden="true"
+            />
+          )}
           {interactive && (
             <button
               type="button"
-              className="wall-hit-target"
+              className={
+                isGuideWall ? 'wall-hit-target wall-hit-target--guide' : 'wall-hit-target'
+              }
               data-testid={`wall-h-${r}-${c}`}
               data-orientation="h"
               data-row={r}
               data-col={c}
               data-wall-state={interactive.state}
               data-wall-interactive="true"
+              data-guide-highlight={isGuideWall ? 'true' : undefined}
               data-player-color={activePlayerColor}
               aria-label={t.board.wallAria(
                 c1,
@@ -392,6 +451,7 @@ export function Board({
       const isLast = lastWallKey === key;
       const isBrokenEdge = brokenWallKey === key;
       const isResealedEdge = isBrokenEdge && isResealedStep && placed !== undefined;
+      const isGuideWall = guideWallKey === key;
 
       const c1 = cellToCoordLabel({ row: r, col: c });
       const c2 = cellToCoordLabel({ row: r, col: c + 1 });
@@ -443,16 +503,27 @@ export function Board({
               </span>
             </div>
           )}
+          {isGuideWall && !interactive && (
+            <div
+              className="wall-guide-beacon"
+              data-orientation="v"
+              data-guide-highlight="true"
+              aria-hidden="true"
+            />
+          )}
           {interactive && (
             <button
               type="button"
-              className="wall-hit-target"
+              className={
+                isGuideWall ? 'wall-hit-target wall-hit-target--guide' : 'wall-hit-target'
+              }
               data-testid={`wall-v-${r}-${c}`}
               data-orientation="v"
               data-row={r}
               data-col={c}
               data-wall-state={interactive.state}
               data-wall-interactive="true"
+              data-guide-highlight={isGuideWall ? 'true' : undefined}
               data-player-color={activePlayerColor}
               aria-label={t.board.wallAria(
                 c1,

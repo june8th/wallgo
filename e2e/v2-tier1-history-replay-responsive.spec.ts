@@ -6,6 +6,7 @@ import {
   configureLobby,
   inspectBoardFromResult,
   moveSelectedTo,
+  openCustomSetup,
   openLobby,
   returnToLobby,
   runScriptD,
@@ -609,7 +610,27 @@ test.describe(
       try {
         await openLobby(ctx.page);
 
-        // Lobby checks across Desktop viewports x KO/EN
+        // Lobby Home Hub checks across Desktop viewports x KO/EN
+        for (const vp of viewports) {
+          await ctx.page.setViewportSize(vp);
+          for (const locale of ['ko', 'en'] as const) {
+            await ensureLocale(ctx.page, locale);
+            await assertV2ScreenLayout(ctx.page, 'lobby', vp);
+            await assertElementsWithinHorizontalViewport(ctx.page, [
+              'home-tutorial-btn',
+              'home-quick-ai-btn',
+              'home-custom-setup-btn',
+              'language-toggle',
+            ]);
+            if (locale === 'en') {
+              await assertZeroStrayHangul(ctx.page);
+              await assertNoUninterpolatedTemplates(ctx.page);
+            }
+          }
+        }
+
+        // Custom Setup checks across Desktop viewports x KO/EN
+        await openCustomSetup(ctx.page);
         for (const vp of viewports) {
           await ctx.page.setViewportSize(vp);
           for (const locale of ['ko', 'en'] as const) {
@@ -617,6 +638,7 @@ test.describe(
             await assertV2ScreenLayout(ctx.page, 'lobby', vp);
             await assertElementsWithinHorizontalViewport(ctx.page, [
               'start-game-button',
+              'custom-back-home-btn',
               'language-toggle',
             ]);
             if (locale === 'en') {
@@ -682,6 +704,27 @@ test.describe(
       try {
         await openLobby(ctx.page);
 
+        // Home Hub zero-overflow across all 5 iPad viewports x KO/EN
+        for (const vp of viewports) {
+          await ctx.page.setViewportSize(vp);
+          for (const locale of ['ko', 'en'] as const) {
+            await ensureLocale(ctx.page, locale);
+            await assertV2ScreenLayout(ctx.page, 'lobby', vp);
+            for (const tid of ['home-tutorial-btn', 'home-quick-ai-btn', 'home-custom-setup-btn'] as const) {
+              const box = await ctx.page.getByTestId(tid).boundingBox();
+              expect(box, `${tid} bounding box at ${vp.width}x${vp.height}`).not.toBeNull();
+              if (box) {
+                expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 0.5);
+              }
+            }
+            if (locale === 'en') {
+              await assertZeroStrayHangul(ctx.page);
+            }
+          }
+        }
+
+        // Custom Setup zero-overflow across all 5 iPad viewports x KO/EN
+        await openCustomSetup(ctx.page);
         for (const vp of viewports) {
           await ctx.page.setViewportSize(vp);
           for (const locale of ['ko', 'en'] as const) {
@@ -750,6 +793,26 @@ test.describe(
       try {
         await openLobby(ctx.page);
 
+        // Mobile Home Hub horizontal containment across all 3 mobile viewports x KO/EN
+        for (const vp of viewports) {
+          await ctx.page.setViewportSize(vp);
+          for (const locale of ['ko', 'en'] as const) {
+            await ensureLocale(ctx.page, locale);
+            await assertV2ScreenLayout(ctx.page, 'lobby', vp);
+            await assertElementsWithinHorizontalViewport(ctx.page, [
+              'home-tutorial-btn',
+              'home-quick-ai-btn',
+              'home-custom-setup-btn',
+              'language-toggle',
+            ]);
+            if (locale === 'en') {
+              await assertZeroStrayHangul(ctx.page);
+            }
+          }
+        }
+
+        // Mobile Custom Setup checks
+        await openCustomSetup(ctx.page);
         for (const vp of viewports) {
           await ctx.page.setViewportSize(vp);
           for (const locale of ['ko', 'en'] as const) {

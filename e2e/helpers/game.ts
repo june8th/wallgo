@@ -273,7 +273,20 @@ export async function openLobbyWithPausedClock(
   await page.clock.pauseAt(nowMs + 10_000);
 }
 
+export async function openCustomSetup(page: Page): Promise<void> {
+  const startBtn = page.getByTestId('start-game-button');
+  if (await startBtn.isVisible()) {
+    return;
+  }
+  const customBtn = page.getByTestId('home-custom-setup-btn');
+  await expect(customBtn).toBeVisible();
+  await customBtn.click();
+  await expect(startBtn).toBeVisible();
+}
+
 export async function configureLobby(page: Page, options: E2ELobbyOptions = {}): Promise<void> {
+  await openCustomSetup(page);
+
   if (options.variant) {
     const btn = page.getByTestId(`variant-${options.variant}`);
     await btn.click();

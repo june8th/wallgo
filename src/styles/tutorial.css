@@ -1,0 +1,404 @@
+/* ============================================================================
+   Wall Go — 60-Second 4-Step Interactive Tutorial Layout
+   Zero vertical scroll on Desktop, all 4 iPad viewports, and 390x844 mobile.
+   ============================================================================ */
+
+.tutorial-screen {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.tutorial-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.tutorial-topbar-left,
+.tutorial-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tutorial-brand-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--wood-dark);
+  color: var(--ink-on-dark);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tutorial-progress-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(180, 128, 42, 0.14);
+  border: 1px solid rgba(180, 128, 42, 0.34);
+  color: var(--wood-dark);
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.btn-tutorial-skip {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-card);
+  color: var(--ink-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.btn-tutorial-skip:hover {
+  color: var(--ink-primary);
+  border-color: var(--wood-mid);
+}
+
+/* Portrait default: instruction card above board so user reads before tapping */
+.tutorial-body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'guide'
+    'board';
+  gap: 10px;
+}
+
+.tutorial-board-col {
+  grid-area: board;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.tutorial-board-col > .board-stage {
+  flex: 1 1 auto;
+}
+
+.tutorial-side-col {
+  grid-area: guide;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutorial-step-dots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.tutorial-step-dot {
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+  transition: background var(--dur-fast) ease;
+}
+
+.tutorial-step-dot[data-state='done'] {
+  background: var(--p3-main);
+}
+
+.tutorial-step-dot[data-state='active'] {
+  background: var(--brass-accent);
+}
+
+.tutorial-guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--surface-card-elevated);
+  border: 1px solid var(--border-subtle);
+  border-left: 5px solid var(--brass-accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.tutorial-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tutorial-step-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.tutorial-score-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(200, 75, 49, 0.1);
+  border: 1px solid rgba(200, 75, 49, 0.3);
+}
+
+.tutorial-score-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.tutorial-score-value {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--p1-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.tutorial-feedback {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-primary);
+}
+
+.tutorial-feedback[data-tone='warning'] {
+  background: rgba(217, 155, 38, 0.14);
+  border-color: rgba(196, 131, 32, 0.48);
+  color: #6b420c;
+}
+
+.tutorial-feedback[data-tone='success'] {
+  background: rgba(46, 125, 91, 0.14);
+  border-color: rgba(46, 125, 91, 0.45);
+  color: #1c573c;
+}
+
+.tutorial-step-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tutorial-break-btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+@keyframes tutorial-break-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 155, 38, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(217, 155, 38, 0.12);
+  }
+}
+
+.tutorial-break-btn--pulse {
+  border-color: var(--brass-accent);
+  animation: tutorial-break-pulse 1.3s ease-in-out infinite;
+}
+
+/* Completion Card */
+.tutorial-complete-wrap {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.tutorial-complete-card {
+  width: min(460px, 100%);
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: var(--radius-xl);
+  background: var(--surface-card-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-elevated);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.tutorial-complete-badge {
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(46, 125, 91, 0.14);
+  border: 1px solid rgba(46, 125, 91, 0.36);
+  color: var(--p3-dark);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.tutorial-complete-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.tutorial-complete-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.tutorial-complete-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.btn-tutorial-primary {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--wood-dark);
+  background: linear-gradient(135deg, #91623d 0%, var(--wood-mid) 55%, var(--wood-dark) 100%);
+  color: var(--ink-on-dark);
+  font-size: 1rem;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(84, 54, 31, 0.25);
+}
+
+.tutorial-complete-secondary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-tutorial-secondary {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+/* Landscape (Desktop & iPad Landscape): Board Left, Guide Right */
+@media (min-aspect-ratio: 6/5) and (min-width: 860px) {
+  .tutorial-body {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 31vw, 370px);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'board guide';
+    gap: 16px;
+  }
+
+  .tutorial-side-col {
+    justify-content: center;
+  }
+
+  .tutorial-guide-card {
+    padding: 16px 18px;
+    gap: 12px;
+  }
+}
+
+/* Mobile Compact */
+@media (max-width: 640px) {
+  .tutorial-screen {
+    gap: 6px;
+    padding:
+      max(6px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+  }
+
+  .tutorial-topbar {
+    min-height: 36px;
+    padding: 4px 8px;
+  }
+
+  .tutorial-brand-pill,
+  .tutorial-progress-pill {
+    padding: 2px 8px;
+    font-size: 0.72rem;
+  }
+
+  .btn-tutorial-skip {
+    min-height: 28px;
+    padding: 2px 9px;
+    font-size: 0.72rem;
+  }
+
+  .tutorial-guide-card {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .tutorial-step-title {
+    font-size: 0.88rem;
+  }
+
+  .tutorial-feedback {
+    padding: 6px 8px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+
+  .tutorial-break-btn {
+    min-height: 38px;
+  }
+}
+
+/* Short-Height Mobile Safeguard */
+@media (max-width: 767px) and (max-height: 700px) {
+  .tutorial-screen {
+    overflow-y: auto;
+    height: auto;
+    min-height: 100dvh;
+    max-height: none;
+  }
+
+  .tutorial-board-col > .board-stage {
+    height: min(calc(100vw - 16px), 340px);
+    min-height: min(calc(100vw - 16px), 340px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-break-btn--pulse {
+    animation: none;
+  }
+}
