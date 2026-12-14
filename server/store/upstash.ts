@@ -1,6 +1,8 @@
 import type { MatchRecord, MatchSummary } from '../../src/shared/historyTypes.js';
 import { MAX_ONLINE_MATCHES, type StorageMode } from '../../src/shared/onlineTypes.js';
 import {
+  KEEPALIVE_KEY,
+  KEEPALIVE_TTL_SECONDS,
   MATCHES_IDS_KEY,
   MATCHES_SUMMARIES_KEY,
   MATCH_KEY_PREFIX,
@@ -416,5 +418,10 @@ export class UpstashRedisStore implements StorageAdapter {
       throw new StorageBackendError('Upstash GET match record returned non-string');
     }
     return parseJsonObject<MatchRecord>(result, 'match record');
+  }
+
+  async keepAlive(nowMs: number): Promise<void> {
+    const timestamp = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+    await this.command(['SET', KEEPALIVE_KEY, String(timestamp), 'EX', KEEPALIVE_TTL_SECONDS]);
   }
 }

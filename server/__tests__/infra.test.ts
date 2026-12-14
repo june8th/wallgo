@@ -11,6 +11,8 @@ import {
   ROOM_TTL_FINISHED_SECONDS,
 } from '../../src/shared/onlineTypes.js';
 import {
+  KEEPALIVE_KEY,
+  KEEPALIVE_TTL_SECONDS,
   getAiStepDelayMs,
   getAwayGraceMs,
   getDisconnectTimeoutMs,
@@ -170,10 +172,14 @@ describe('M6 Backend & Deployment Infrastructure (INFRA-01..05)', () => {
     it('validates vercel.json headers and ordered API-safe rewrites', () => {
       const raw = fs.readFileSync(path.join(REPO_ROOT, 'vercel.json'), 'utf8');
       const config = JSON.parse(raw) as {
+        crons: Array<{ path: string; schedule: string }>;
         headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
         rewrites: Array<{ source: string; destination: string }>;
       };
 
+      expect(config.crons).toEqual([
+        { path: '/api/cron/keepalive', schedule: '0 3 * * *' },
+      ]);
       expect(config.headers).toEqual([
         {
           source: '/api/(.*)',
@@ -188,6 +194,7 @@ describe('M6 Backend & Deployment Infrastructure (INFRA-01..05)', () => {
       const spaRegex = new RegExp(`^${config.rewrites[1].source}$`);
       expect(spaRegex.test('/api')).toBe(false);
       expect(spaRegex.test('/api/health')).toBe(false);
+      expect(spaRegex.test('/api/cron/keepalive')).toBe(false);
       expect(spaRegex.test('/api/rooms/AB3K9M')).toBe(false);
       expect(spaRegex.test('/')).toBe(true);
       expect(spaRegex.test('/room/AB3K9M')).toBe(true);
@@ -587,6 +594,20 @@ describe('M6 Backend & Deployment Infrastructure (INFRA-01..05)', () => {
       expect(await store.getMatchRecord(record.id)).toEqual(record);
       expect(await store.getMatchRecord('missing')).toBeNull();
 
+      // 7b. keepAlive sends SET wallgo:keepalive <ts> EX 604800 and throws StorageBackendError on failure
+      queue.push(respond('OK'), () => new Response('Unavailable', { status: 503 }));
+      await store.keepAlive(1_700_000_000_000);
+      expect(KEEPALIVE_KEY).toBe('wallgo:keepalive');
+      expect(KEEPALIVE_TTL_SECONDS).toBe(604_800);
+      expect(calls[calls.length - 1].args).toEqual([
+        'SET',
+        'wallgo:keepalive',
+        '1700000000000',
+        'EX',
+        604_800,
+      ]);
+      await expect(store.keepAlive(1_700_000_000_000)).rejects.toThrow(StorageBackendError);
+
       // 8. Error handling: HTTP 401, HTTP 500 redaction (strict FIFO order), Redis error envelope, network error
       queue.push(() => new Response('Unauthorized SECRET_TOKEN_XYZ', { status: 401 }));
       try {
@@ -788,6 +809,14 @@ describe('M6 Backend & Deployment Infrastructure (INFRA-01..05)', () => {
       );
       await expect(store.getRoom('AB3K9M')).rejects.toThrow(RedisNotConfiguredError);
       await expect(store.getMatchRecord('m1')).rejects.toThrow(RedisNotConfiguredError);
+      await expect(store.keepAlive(1_700_000_000_000)).rejects.toThrow(RedisNotConfiguredError);
+
+      const mem = new MemoryStore();
+      expect(mem.getLastKeepAliveAt()).toBeNull();
+      await expect(mem.keepAlive(1_700_000_000_000)).resolves.toBeUndefined();
+      expect(mem.getLastKeepAliveAt()).toBe(1_700_000_000_000);
+      mem.clear();
+      expect(mem.getLastKeepAliveAt()).toBeNull();
     });
 
     it('routes health, matches, match detail, unknown 404, unconfigured 503, and M7 extension hooks', async () => {
@@ -1018,6 +1047,136 @@ describe('M6 Backend & Deployment Infrastructure (INFRA-01..05)', () => {
       );
       expect(customRoomRes.status).toBe(200);
       expect(await customRoomRes.json()).toEqual({ interceptedCode: 'AB3K9M' });
+    });
+
+    it('routes /api/cron/keepalive with optional CRON_SECRET, method validation, HEAD, and error handling', async () => {
+      const mem = new MemoryStore();
+      const unconf = new UnconfiguredStore();
+      const brokenStore = new UpstashRedisStore('https://demo.upstash.io', 'tok', async () => {
+        throw new TypeError('network down');
+      });
+      const keepAliveSpy = vi.spyOn(mem, 'keepAlive');
+
+      // 1. GET /api/cron/keepalive when CRON_SECRET is unset
+      const okRes = await handleApiRequest(new Request('http://localhost/api/cron/keepalive'), {
+        store: mem,
+        now: () => 555_000,
+        env: {},
+      });
+      expect(okRes.status).toBe(200);
+      expect(okRes.headers.get('cache-control')).toBe(NO_STORE_HEADER);
+      expect(await okRes.json()).toEqual({
+        ok: true,
+        storage: 'memory',
+        serverNow: 555_000,
+      });
+      expect(keepAliveSpy).toHaveBeenCalledWith(555_000);
+
+      // 2. When CRON_SECRET is set, reject missing/wrong Authorization and accept Bearer <secret>
+      const missingAuth = await handleApiRequest(new Request('http://localhost/api/cron/keepalive'), {
+        store: mem,
+        env: { CRON_SECRET: 'super-secret-token' },
+      });
+      expect(missingAuth.status).toBe(401);
+      expect(await missingAuth.json()).toMatchObject({ error: { code: 'UNAUTHORIZED' } });
+
+      const wrongAuth = await handleApiRequest(
+        new Request('http://localhost/api/cron/keepalive', {
+          headers: { Authorization: 'Bearer wrong-token' },
+        }),
+        {
+          store: mem,
+          env: { CRON_SECRET: 'super-secret-token' },
+        },
+      );
+      expect(wrongAuth.status).toBe(401);
+      expect(await wrongAuth.json()).toMatchObject({ error: { code: 'UNAUTHORIZED' } });
+
+      const validAuth = await handleApiRequest(
+        new Request('http://localhost/api/cron/keepalive', {
+          headers: { Authorization: 'Bearer super-secret-token' },
+        }),
+        {
+          store: mem,
+          now: () => 666_000,
+          env: { CRON_SECRET: 'super-secret-token' },
+        },
+      );
+      expect(validAuth.status).toBe(200);
+      expect(await validAuth.json()).toEqual({
+        ok: true,
+        storage: 'memory',
+        serverNow: 666_000,
+      });
+
+      // 3. POST /api/cron/keepalive returns 405 METHOD_NOT_ALLOWED with Allow: GET, HEAD
+      const postRes = await handleApiRequest(
+        new Request('http://localhost/api/cron/keepalive', { method: 'POST' }),
+        { store: mem, env: {} },
+      );
+      expect(postRes.status).toBe(405);
+      expect(postRes.headers.get('allow')).toBe('GET, HEAD');
+      expect(await postRes.json()).toMatchObject({ error: { code: 'METHOD_NOT_ALLOWED' } });
+
+      // 4. HEAD /api/cron/keepalive returns 200 with empty body
+      const headRes = await handleApiRequest(
+        new Request('http://localhost/api/cron/keepalive', { method: 'HEAD' }),
+        { store: mem, now: () => 777_000, env: {} },
+      );
+      expect(headRes.status).toBe(200);
+      expect(headRes.headers.get('cache-control')).toBe(NO_STORE_HEADER);
+      expect(await headRes.text()).toBe('');
+
+      // 5. UnconfiguredStore -> 503 REDIS_NOT_CONFIGURED; StorageBackendError -> 500 INTERNAL_ERROR
+      const unconfRes = await handleApiRequest(new Request('http://localhost/api/cron/keepalive'), {
+        store: unconf,
+        env: {},
+      });
+      expect(unconfRes.status).toBe(503);
+      expect(await unconfRes.json()).toMatchObject({ error: { code: 'REDIS_NOT_CONFIGURED' } });
+
+      const errRes = await handleApiRequest(new Request('http://localhost/api/cron/keepalive'), {
+        store: brokenStore,
+        env: {},
+      });
+      expect(errRes.status).toBe(500);
+      expect(await errRes.json()).toMatchObject({ error: { code: 'INTERNAL_ERROR' } });
+
+      // 6. Works via normalizeApiPathname (?__path=cron/keepalive and x-matched-path)
+      expect(
+        normalizeApiPathname(new Request('http://localhost/api?__path=cron/keepalive')).pathname,
+      ).toBe('/api/cron/keepalive');
+      expect(
+        normalizeApiPathname(
+          new Request('http://localhost/api/index', {
+            headers: { 'x-matched-path': '/api/cron/keepalive' },
+          }),
+        ).pathname,
+      ).toBe('/api/cron/keepalive');
+
+      const queryPathRes = await handleApiRequest(
+        new Request('http://localhost/api?__path=cron/keepalive'),
+        { store: mem, now: () => 888_000, env: {} },
+      );
+      expect(queryPathRes.status).toBe(200);
+      expect(await queryPathRes.json()).toEqual({
+        ok: true,
+        storage: 'memory',
+        serverNow: 888_000,
+      });
+
+      const matchedPathRes = await handleApiRequest(
+        new Request('http://localhost/api/index', {
+          headers: { 'x-matched-path': '/api/cron/keepalive' },
+        }),
+        { store: mem, now: () => 999_000, env: {} },
+      );
+      expect(matchedPathRes.status).toBe(200);
+      expect(await matchedPathRes.json()).toEqual({
+        ok: true,
+        storage: 'memory',
+        serverNow: 999_000,
+      });
     });
   });
 

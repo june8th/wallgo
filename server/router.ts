@@ -1,8 +1,10 @@
+import { timingSafeEqual } from 'node:crypto';
 import {
   MAX_ONLINE_MATCHES,
   type ApiErrorBody,
   type ApiErrorCode,
   type HealthResponse,
+  type KeepAliveResponse,
 } from '../src/shared/onlineTypes.js';
 import { handleGetMatch, handleListMatches } from './matchService.js';
 import { defaultRoomHandlers } from './roomService.js';
@@ -150,6 +152,15 @@ function stripBodyForHead(method: string, response: Response): Response {
   });
 }
 
+function isTimingSafeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+  return timingSafeEqual(bufA, bufB);
+}
+
 export interface ApiRouteContext {
   request: Request;
   url: URL;
@@ -202,6 +213,34 @@ async function routeApiRequest(
         storage: store.mode,
         onlineAvailable: store.mode !== 'unconfigured',
         serverNow: now(),
+      };
+      return jsonResponse(body, 200);
+    }
+
+    // 1b. GET | HEAD /api/cron/keepalive
+    if (pathname === '/api/cron/keepalive') {
+      if (method !== 'GET' && method !== 'HEAD') {
+        return errorResponse(
+          405,
+          'METHOD_NOT_ALLOWED',
+          `Method ${method} not allowed for /api/cron/keepalive`,
+          undefined,
+          { Allow: 'GET, HEAD' },
+        );
+      }
+      const cronSecret = typeof env.CRON_SECRET === 'string' ? env.CRON_SECRET.trim() : '';
+      if (cronSecret.length > 0) {
+        const authHeader = request.headers.get('authorization') ?? '';
+        if (!isTimingSafeEqual(authHeader, `Bearer ${cronSecret}`)) {
+          return errorResponse(401, 'UNAUTHORIZED', 'Invalid cron authorization');
+        }
+      }
+      const serverNow = now();
+      await store.keepAlive(serverNow);
+      const body: KeepAliveResponse = {
+        ok: true,
+        storage: store.mode,
+        serverNow,
       };
       return jsonResponse(body, 200);
     }

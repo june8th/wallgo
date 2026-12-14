@@ -56,5 +56,6 @@ export interface StorageAdapter {
   ): Promise<boolean>;
   listMatchSummaries(limit: number): Promise<MatchSummary[]>;
   getMatchRecord(matchId: string): Promise<MatchRecord | null>;
+  keepAlive(nowMs: number): Promise<void>;
   clear?(): void;
 }

@@ -25,6 +25,8 @@ export const PRESENCE_KEY_PREFIX = 'wallgo:presence:';
 export const MATCH_KEY_PREFIX = 'wallgo:match:';
 export const MATCHES_IDS_KEY = 'wallgo:matches:ids';
 export const MATCHES_SUMMARIES_KEY = 'wallgo:matches:summaries';
+export const KEEPALIVE_KEY = 'wallgo:keepalive';
+export const KEEPALIVE_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
 export function roomKey(code: string): string {
   return `${ROOM_KEY_PREFIX}${code}`;
