@@ -51,6 +51,7 @@ export class MemoryStore implements StorageAdapter {
   private matchIds: string[] = [];
   private readonly matchSummaries = new Map<string, string>();
   private readonly matchRecords = new Map<string, string>();
+  private lastKeepAliveAt: number | null = null;
 
   constructor(now: () => number = () => Date.now()) {
     this.now = now;
@@ -220,12 +221,21 @@ export class MemoryStore implements StorageAdapter {
     return JSON.parse(serialized) as MatchRecord;
   }
 
+  async keepAlive(nowMs: number): Promise<void> {
+    this.lastKeepAliveAt = Number.isFinite(nowMs) ? Math.floor(nowMs) : this.now();
+  }
+
+  getLastKeepAliveAt(): number | null {
+    return this.lastKeepAliveAt;
+  }
+
   clear(): void {
     this.rooms.clear();
     this.presence.clear();
     this.matchIds = [];
     this.matchSummaries.clear();
     this.matchRecords.clear();
+    this.lastKeepAliveAt = null;
   }
 
   reset(): void {

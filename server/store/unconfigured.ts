@@ -55,4 +55,8 @@ export class UnconfiguredStore implements StorageAdapter {
   async getMatchRecord(_matchId: string): Promise<MatchRecord | null> {
     throw new RedisNotConfiguredError();
   }
+
+  async keepAlive(_nowMs: number): Promise<void> {
+    throw new RedisNotConfiguredError();
+  }
 }

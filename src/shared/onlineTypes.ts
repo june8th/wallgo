@@ -288,6 +288,12 @@ export interface HealthResponse {
   serverNow: number;
 }
 
+export interface KeepAliveResponse {
+  ok: true;
+  storage: StorageMode;
+  serverNow: number;
+}
+
 export interface CreateRoomRequest {
   nickname: string;
   clientId: string;

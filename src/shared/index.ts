@@ -37,6 +37,7 @@ export type {
   CreateRoomResponse,
   GetRoomResponse,
   HealthResponse,
+  KeepAliveResponse,
   Locale,
   OnlineGameAction,
   OnlineRoomConfig,
